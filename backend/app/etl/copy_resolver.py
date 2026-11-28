@@ -19,14 +19,16 @@ def _apply_single_mod(target: dict, prop: str, instruction: dict | list) -> None
             continue
         mode = mod.get("mode")
         if mode == "appendArr":
-            target.setdefault(prop, [])
+            if not isinstance(target.get(prop), list):
+                target[prop] = []
             val = mod.get("items")
             if isinstance(val, list):
                 target[prop].extend(copy.deepcopy(val))
             elif val is not None:
                 target[prop].append(copy.deepcopy(val))
         elif mode == "prependArr":
-            target.setdefault(prop, [])
+            if not isinstance(target.get(prop), list):
+                target[prop] = []
             val = mod.get("items")
             if isinstance(val, list):
                 target[prop] = copy.deepcopy(val) + target[prop]
@@ -53,12 +55,20 @@ def _apply_single_mod(target: dict, prop: str, instruction: dict | list) -> None
                 target[prop] = new_list
         elif mode == "removeArr":
             arr = target.get(prop)
-            names = set(mod.get("names") or [])
+            names_raw = mod.get("names")
+            names = (
+                {n for n in names_raw if isinstance(n, str)}
+                if isinstance(names_raw, list)
+                else ({names_raw} if isinstance(names_raw, str) else set())
+            )
             if isinstance(arr, list) and names:
                 target[prop] = [
                     elem
                     for elem in arr
-                    if not (isinstance(elem, dict) and elem.get("name") in names) and elem not in names
+                    if not (
+                        (isinstance(elem, dict) and elem.get("name") in names)
+                        or (isinstance(elem, str) and elem in names)
+                    )
                 ]
 
 

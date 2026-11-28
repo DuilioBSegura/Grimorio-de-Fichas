@@ -1,6 +1,7 @@
 import argparse
 import asyncio
 import json
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -124,10 +125,31 @@ async def upsert_compendium_records(db: AsyncSession, records: list[dict]) -> in
     return len(records)
 
 
+def _is_dir_writable(path: Path) -> bool:
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+        probe = path / ".write_probe"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink(missing_ok=True)
+        return True
+    except OSError:
+        return False
+
+
 async def run_ingest(from_dir: Path, fetch_github: bool) -> int:
     if fetch_github:
-        await fetch_5etools_to_dir(from_dir)
-    records = collect_records_from_dir(from_dir)
+        if _is_dir_writable(from_dir):
+            await fetch_5etools_to_dir(from_dir)
+            records = collect_records_from_dir(from_dir)
+        else:
+            with tempfile.TemporaryDirectory(prefix="5etools_") as tmp:
+                tmp_dir = Path(tmp)
+                print(f"Diretório '{from_dir}' somente leitura; baixando temporariamente em {tmp_dir}...")
+                await fetch_5etools_to_dir(tmp_dir)
+                records = collect_records_from_dir(tmp_dir)
+    else:
+        records = collect_records_from_dir(from_dir)
+
     async with AsyncSessionLocal() as db:
         return await upsert_compendium_records(db, records)
 

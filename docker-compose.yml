@@ -24,7 +24,7 @@ services:
     ports:
       - "${APP_PORT:-8000}:8000"
     volumes:
-      - ./data/5etools:/app/data/5etools:ro
+      - ./data/5etools:/app/data/5etools
 
 volumes:
   pgdata:
