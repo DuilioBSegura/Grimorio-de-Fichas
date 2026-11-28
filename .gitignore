@@ -1,0 +1,18 @@
+# Environments
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+*.sqlite*
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# 5etools data (baixado/montado localmente)
+data/5etools/
+data/
